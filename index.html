@@ -1,0 +1,349 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Pantry Radar</title>
+<style>
+/* Layout: sticky command bar → alert → stat tiles → urgency chips → category chips → item grid. Warm-paper neutrals, indigo accent for controls, a red→green heat scale reserved for expiry, category emoji avatars. White default theme. */
+:root{
+  --bg:#f7f3ec; --surface:#fffdf9; --surface-2:#f1ece2; --fg:#272019; --muted:#786e60;
+  --line:#e7e0d4; --accent:#5a4fd6; --accent-fg:#fff;
+  --sev-expired:#bb352b; --sev-expired-bg:#f7e3e0;
+  --sev-soon:#c4620a;   --sev-soon-bg:#f8e9dc;
+  --sev-watch:#9c7a07;  --sev-watch-bg:#f6efd7;
+  --sev-fresh:#2f844c;  --sev-fresh-bg:#e3f1e6;
+  --sev-none:#8a8072;   --sev-none-bg:#ede8df;
+  --shadow:0 1px 2px rgba(40,30,15,.05),0 6px 20px rgba(40,30,15,.06);
+  --r:14px;
+  --f-head:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15120d; --surface:#1f1b14; --surface-2:#27221a; --fg:#ece5d9; --muted:#a79b8a;
+  --line:#352f25; --accent:#9488f2; --accent-fg:#13100b;
+  --sev-expired:#ef6f63; --sev-expired-bg:#3a1f1b;
+  --sev-soon:#f0963f;   --sev-soon-bg:#3a2815;
+  --sev-watch:#e2bb45;  --sev-watch-bg:#352c13;
+  --sev-fresh:#5ec47f;  --sev-fresh-bg:#17301f;
+  --sev-none:#9a8f7f;   --sev-none-bg:#2a241b;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#15120d; --surface:#1f1b14; --surface-2:#27221a; --fg:#ece5d9; --muted:#a79b8a;
+  --line:#352f25; --accent:#9488f2; --accent-fg:#13100b;
+  --sev-expired:#ef6f63; --sev-expired-bg:#3a1f1b;
+  --sev-soon:#f0963f;   --sev-soon-bg:#3a2815;
+  --sev-watch:#e2bb45;  --sev-watch-bg:#352c13;
+  --sev-fresh:#5ec47f;  --sev-fresh-bg:#17301f;
+  --sev-none:#9a8f7f;   --sev-none-bg:#2a241b;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--f-head);margin:0;text-wrap:balance}
+button{font-family:inherit;cursor:pointer}
+a{color:var(--accent)}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1120px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000));color:#fff;display:grid;place-items:center;font-size:18px;flex:none;box-shadow:var(--shadow)}
+.brand b{font-family:var(--f-head);font-size:19px;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:12px;display:block;margin-top:-2px}
+.searchwrap{flex:1 1 220px;min-width:0;position:relative;display:flex}
+.searchwrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+#q{width:100%;min-width:0;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font-size:14px}
+#q:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.icon-btn{width:38px;height:38px;flex:none;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;font-size:16px;display:grid;place-items:center}
+.icon-btn:hover{border-color:var(--accent)}
+
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 60px}
+
+.alert{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;border-radius:var(--r);background:var(--sev-expired-bg);border:1px solid color-mix(in srgb,var(--sev-expired) 35%,transparent);margin-bottom:18px}
+.alert.clear{background:var(--sev-fresh-bg);border-color:color-mix(in srgb,var(--sev-fresh) 30%,transparent)}
+.alert .dot{font-size:20px;flex:none}
+.alert p{margin:0;font-size:14px;flex:1 1 220px;min-width:0}
+.alert b{font-family:var(--f-head)}
+.alert .go{border:none;background:var(--sev-expired);color:#fff;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap}
+.alert.clear .go{display:none}
+
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.tile{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);transition:transform .12s,border-color .12s}
+.tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.tile.on{outline:2px solid var(--accent);outline-offset:-1px}
+.tile .num{font-family:var(--f-head);font-size:30px;line-height:1;letter-spacing:-.02em}
+.tile .lbl{font-size:12px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.04em}
+.tile.t-exp .num{color:var(--sev-expired)} .tile.t-soon .num{color:var(--sev-soon)}
+
+.seclabel{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 7px;font-weight:600}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.catrow{display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:thin}
+.catrow .chip{flex:none}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 13px;border-radius:999px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.chip .c{font-size:11px;opacity:.75}
+.chip .sw{width:8px;height:8px;border-radius:50%;flex:none}
+.chip .em{font-size:14px;line-height:1}
+
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.sel{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 10px;border-radius:10px;font-size:13px}
+.sel:focus{outline:2px solid var(--accent)}
+.count{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px}
+.card{position:relative;display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px 15px 14px 17px;box-shadow:var(--shadow);overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sv)}
+.avatar{width:42px;height:42px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:21px;flex:none}
+.cbody{flex:1;min-width:0}
+.card h3{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.card .cat{font-size:11.5px;color:var(--muted);margin-top:2px}
+.card .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.pill{font-size:11px;padding:3px 8px;border-radius:7px;background:var(--surface-2);color:var(--muted);font-weight:500;white-space:nowrap}
+.pill.rack{color:var(--fg)}
+.exp{margin-top:11px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.exp .d{font-size:12.5px;color:var(--muted)}
+.exp .rel{font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--sv-bg);color:var(--sv);white-space:nowrap}
+
+.grouphead{display:flex;align-items:center;gap:10px;margin:26px 0 12px}
+.grouphead:first-child{margin-top:4px}
+.grouphead .gem{font-size:19px}
+.grouphead h2{font-size:16px;letter-spacing:-.01em}
+.grouphead .ln{flex:1;height:1px;background:var(--line)}
+.grouphead .cnt{font-size:12px;color:var(--muted)}
+
+.empty{text-align:center;color:var(--muted);padding:54px 16px;font-size:15px}
+.foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+@media (max-width:640px){
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .brand span{display:none}
+  .tile .num{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <div class="logo">🫙</div>
+      <div><b>Pantry Radar</b><span id="sub">loading…</span></div>
+    </div>
+    <label class="searchwrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Search items…  ( press / )" autocomplete="off">
+    </label>
+    <button class="icon-btn" id="theme" title="Toggle light / dark" aria-label="Toggle theme">◐</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="alert"></div>
+
+  <div class="tiles">
+    <button class="tile" data-f="all"><div class="num" id="n-all">0</div><div class="lbl">Items tracked</div></button>
+    <button class="tile t-exp" data-f="expired"><div class="num" id="n-exp">0</div><div class="lbl">Expired</div></button>
+    <button class="tile t-soon" data-f="soon"><div class="num" id="n-soon">0</div><div class="lbl">Within 30 days</div></button>
+    <button class="tile" data-f="all2"><div class="num" id="n-cat">0</div><div class="lbl">Categories</div></button>
+  </div>
+
+  <p class="seclabel">Freshness</p>
+  <div class="chips" id="chips"></div>
+
+  <p class="seclabel">Category</p>
+  <div class="catrow" id="cats"></div>
+
+  <div class="controls">
+    <select class="sel" id="rack"><option value="">All racks</option></select>
+    <select class="sel" id="sort">
+      <option value="urg">Sort: Expiring soonest</option>
+      <option value="name">Sort: Name A–Z</option>
+      <option value="rack">Sort: Rack order</option>
+    </select>
+    <select class="sel" id="view">
+      <option value="list">View: List</option>
+      <option value="bycat">View: Grouped by category</option>
+      <option value="byrack">View: Grouped by rack</option>
+    </select>
+  </div>
+
+  <p class="count" id="count"></p>
+  <div id="out"></div>
+
+  <div class="foot">
+    <span id="asof"></span>
+    <span>159 items · 13 racks · 13 categories</span>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<script>
+const DATA=[{"n":"Badgi Chilli (Whole Dried Red Chilli)","r":1,"q":null,"e":null},{"n":"Cornstarch","r":1,"q":"100 g","e":"2028-01-31"},{"n":"Everest Rajma Masala","r":1,"q":null,"e":"2027-08-31"},{"n":"Suhana Sambar Masala","r":1,"q":null,"e":"2027-09-22"},{"n":"Suhana Biryani Masala","r":1,"q":null,"e":"2027-03-24"},{"n":"Suhana Chole Masala","r":1,"q":null,"e":"2027-03-25"},{"n":"Suhana Kacchi Dabeli Masala","r":1,"q":null,"e":"2027-06-26"},{"n":"Suhana Shahi Garam Masala","r":1,"q":null,"e":"2027-08-03"},{"n":"Licious Garam Masala","r":1,"q":null,"e":"2027-05-31"},{"n":"Tata Sampann Dal Tadka Masala","r":1,"q":null,"e":"2027-12-10"},{"n":"Handmade Misal Masala","r":1,"q":null,"e":"2026-12-28"},{"n":"Handmade Egg Curry Masala","r":1,"q":"2 packs","e":"2027-04-30"},{"n":"Orica Big Cardamom","r":1,"q":null,"e":"2027-07-08"},{"n":"Orica Sambar Masala","r":1,"q":null,"e":"2027-09-27"},{"n":"Handmade Sauji Masala","r":1,"q":null,"e":"2027-06-07"},{"n":"Handmade Kala Masala (Black Masala)","r":1,"q":null,"e":"2027-06-14"},{"n":"Handmade Kandha Lasun Masala","r":1,"q":null,"e":"2027-06-23"},{"n":"Licious Fish Fry Masala","r":1,"q":null,"e":"2027-05-31"},{"n":"Cardamom Powder","r":1,"q":"2 packs","e":"2027-02-21"},{"n":"Killer Pudina Masala","r":1,"q":null,"e":"2026-12-03"},{"n":"Orika Butter Chicken Gravy Mix","r":1,"q":null,"e":"2027-09-03"},{"n":"Schezwan Fried Rice Masala","r":1,"q":"2 packs","e":"2027-11-04"},{"n":"Handmade Masala Bomb","r":1,"q":null,"e":"2027-01-07"},{"n":"Everest Pani Puri Masala","r":1,"q":null,"e":"2027-12-31"},{"n":"MTR Rasam Powder","r":1,"q":"1 pack","e":"2027-03-22"},{"n":"MTR Rasam Powder","r":1,"q":"1 pack","e":"2027-02-06"},{"n":"Tata Sampann Imli Chutney Dip","r":1,"q":null,"e":"2027-08-22"},{"n":"Suhana Chole Masala","r":1,"q":null,"e":"2027-07-24"},{"n":"Orica Malai Tikka Seasoning","r":2,"q":null,"e":"2027-09-21"},{"n":"Orica Tandoori All Purpose Seasoning","r":2,"q":null,"e":"2027-06-09"},{"n":"Handmade Gunpowder","r":2,"q":null,"e":"2027-05-29"},{"n":"Licious Classic Chicken Masala","r":2,"q":null,"e":"2027-06-30"},{"n":"Orica Butter Paneer Gravy Mix","r":2,"q":null,"e":"2027-10-08"},{"n":"Conscious Food Tamarind","r":2,"q":null,"e":"2027-07-20"},{"n":"Conscious Food Red Chilli Powder","r":2,"q":null,"e":"2027-08-26"},{"n":"Ambari Kanda Lasun Masala","r":2,"q":null,"e":"2027-03-15"},{"n":"Conscious Food Turmeric Powder","r":2,"q":null,"e":"2027-07-26"},{"n":"Tata Sampann Coriander Powder","r":2,"q":null,"e":"2027-08-25"},{"n":"Ambari Goda Masala","r":2,"q":null,"e":"2027-03-23"},{"n":"Orica Kashmiri Chilli Powder","r":2,"q":null,"e":"2027-05-10"},{"n":"Tata Sampann Jeera Powder","r":2,"q":null,"e":"2027-07-27"},{"n":"Whole Farm Coriander Seeds","r":2,"q":null,"e":"2027-02-02"},{"n":"Conscious Food Mustard Seeds","r":2,"q":null,"e":"2027-07-13"},{"n":"Zoff Chironji Seeds","r":2,"q":null,"e":"2027-08-04"},{"n":"Katdare Cardamom Powder","r":2,"q":null,"e":"2026-08-16"},{"n":"Orica Hyderabadi Biryani Seasoning","r":3,"q":null,"e":"2027-08-05"},{"n":"Orica African Peri Peri Seasoning","r":3,"q":null,"e":"2027-08-20"},{"n":"Orica Omelette and Bhurji Masala","r":3,"q":null,"e":"2027-07-09"},{"n":"Orica Mint Seasoning","r":3,"q":null,"e":"2027-08-27"},{"n":"Orica Pasta Masala","r":3,"q":null,"e":"2026-07-29"},{"n":"Orica Peri Peri Seasoning","r":3,"q":null,"e":"2027-04-21"},{"n":"Sawai Pav Bhaji Masala","r":3,"q":"2 packs","e":"2027-02-28"},{"n":"Sawai Pav Bhaji Masala","r":3,"q":"2 packs","e":"2027-01-31"},{"n":"Sawai Anda Rassa Masala (Egg Curry Masala)","r":3,"q":"4 packs","e":"2027-03-31"},{"n":"Sawai Veg Biryani Masala","r":3,"q":"1 pack","e":"2027-01-31"},{"n":"Satyam Peanuts","r":4,"q":"1 pack","e":"2026-07-31"},{"n":"Tata Sampann Kabuli Chana","r":4,"q":null,"e":"2027-06-24"},{"n":"Organic Tattva Organic Kala Chana","r":4,"q":null,"e":"2027-03-15"},{"n":"Organic Tattva Organic Kabuli Chana","r":4,"q":null,"e":"2027-03-08"},{"n":"Tata Sampann Rajma","r":4,"q":null,"e":"2027-08-09"},{"n":"Satyam Peanuts","r":4,"q":"1 pack","e":"2027-02-03"},{"n":"Satyam Sabudana","r":4,"q":"2 packs","e":"2027-02-15"},{"n":"Desire Fried Onion","r":5,"q":null,"e":"2027-06-30"},{"n":"Blue Tea Chamomile Flower Herbal Tea","r":5,"q":null,"e":"2028-09-16"},{"n":"Tata Sampann Makhana","r":5,"q":null,"e":"2027-09-05"},{"n":"Nutrela Soya Mini Chunks","r":5,"q":null,"e":"2027-02-20"},{"n":"Wicked Gud Masala Noodles","r":5,"q":"3 packs","e":"2027-07-30"},{"n":"Farmley Chia Seeds","r":6,"q":null,"e":"2027-06-04"},{"n":"Orica Gunpowder","r":6,"q":null,"e":"2027-10-12"},{"n":"Orica Garlic Powder","r":6,"q":null,"e":"2027-09-11"},{"n":"Keya Garlic Granules","r":6,"q":"1 pack","e":"2027-11-24"},{"n":"Orica Korean Seasoning","r":6,"q":null,"e":"2027-09-02"},{"n":"Snappin Garlic Bread Mix","r":6,"q":null,"e":"2027-06-07"},{"n":"Keya Garlic Granules","r":6,"q":"1 pack","e":"2028-03-11"},{"n":"Orica Onion Powder","r":6,"q":null,"e":"2027-06-11"},{"n":"Orica Cheese Seasoning","r":6,"q":null,"e":"2028-04-12"},{"n":"Catch Black Salt Sprinkler","r":6,"q":null,"e":"2027-09-29"},{"n":"Orica Red Chilli Flakes","r":6,"q":null,"e":"2027-12-21"},{"n":"Orica Egyptian Basil","r":6,"q":null,"e":"2027-06-03"},{"n":"Keya Anytime Eggs Spice Mix (Egg Omelette Seasoning)","r":6,"q":null,"e":"2027-08-05"},{"n":"Snappin Garlic Powder","r":6,"q":null,"e":"2027-05-24"},{"n":"Orica Malabar Black Pepper","r":6,"q":null,"e":"2028-07-01"},{"n":"5:15 PM Cheddar Cheese Powder Seasoning","r":6,"q":null,"e":"2027-04-30"},{"n":"Orica Old Delhi Chaat Masala","r":6,"q":null,"e":"2027-12-18"},{"n":"Orica Kasuri Methi","r":6,"q":null,"e":"2027-06-05"},{"n":"Sawai Kolhapuri Chicken Rassa Masala","r":6,"q":"4 packs","e":"2027-05-31"},{"n":"Orica Italian Seasoning","r":6,"q":null,"e":"2027-03-04"},{"n":"Slurrp Farm Choco Mug Cake","r":6,"q":null,"e":"2027-03-26"},{"n":"Sawai Varadi Chicken Rassa Masala","r":6,"q":"4 packs","e":"2027-03-31"},{"n":"Sawai Kolhapuri Chicken Sukha Masala","r":6,"q":"4 packs","e":"2027-05-31"},{"n":"MTR Vermicelli","r":7,"q":null,"e":"2027-06-19"},{"n":"Bhagirathi Thalipeeth Bhajani","r":7,"q":null,"e":"2027-07-09"},{"n":"Supreme Harvester Suji (Semolina)","r":7,"q":null,"e":"2027-01-02"},{"n":"Katdare Cardamom Powder","r":7,"q":"2 packs","e":"2027-02-16"},{"n":"Tata Sampann Poha","r":7,"q":null,"e":"2027-02-14"},{"n":"Slurrp Farm Nut Powder","r":7,"q":null,"e":"2027-05-22"},{"n":"Murmura (Churmure)","r":7,"q":null,"e":"2027-03-31"},{"n":"Fortune Semolina (Suji)","r":7,"q":null,"e":"2027-02-01"},{"n":"Tata Sampann Moong Dal Chilka","r":8,"q":"1 pack","e":"2027-03-29"},{"n":"Tata Sampann Moong Dal","r":8,"q":"1 pack","e":"2027-04-06"},{"n":"Tata Sampann Moong Dal","r":8,"q":"1 pack","e":"2027-02-06"},{"n":"Tata Sampann Moong Dal Chilka","r":8,"q":"1 pack","e":"2027-02-18"},{"n":"Tata Sampann Masoor Dal","r":8,"q":null,"e":"2027-03-23"},{"n":"Tata Sampann Urad Dal Whole","r":8,"q":null,"e":"2027-03-11"},{"n":"D-Mart Chana Dal","r":8,"q":null,"e":"2026-01-14"},{"n":"D-Mart Urad Dal","r":8,"q":"1 pack","e":"2026-04-12"},{"n":"Organic Tattva Urad Dal Whole White","r":8,"q":null,"e":"2027-05-07"},{"n":"D-Mart Urad Dal","r":8,"q":"1 pack","e":"2026-03-08"},{"n":"Fortune Maida (Refined Wheat Flour)","r":9,"q":null,"e":"2027-02-09"},{"n":"Organic Tattva Besan Powder","r":9,"q":null,"e":"2027-04-08"},{"n":"Organic Tattva Wheat Flour","r":9,"q":null,"e":"2027-03-19"},{"n":"Orika Kadhai Paneer Gravy Mix","r":10,"q":null,"e":"2027-09-02"},{"n":"Dukes Waffy Choco Roll","r":10,"q":null,"e":"2027-07-02"},{"n":"MuscleBlaze High Protein Muesli","r":10,"q":null,"e":"2027-06-24"},{"n":"WickedGud Masala Noodles","r":10,"q":null,"e":"2027-09-15"},{"n":"Groovy Tangy Tomato Chips","r":10,"q":null,"e":"2027-04-29"},{"n":"Groovy Mix Veggie Chips","r":10,"q":null,"e":"2027-04-22"},{"n":"Orika Sambar Mix","r":10,"q":"2 packs","e":"2027-07-19"},{"n":"Pintola Masala Oats","r":10,"q":null,"e":"2027-03-18"},{"n":"WickedGud Penne Pasta","r":10,"q":null,"e":"2028-01-26"},{"n":"Slurrp Farm Choco Crunch","r":10,"q":null,"e":"2027-06-17"},{"n":"True Elements Muesli","r":10,"q":null,"e":"2027-06-21"},{"n":"Slurrp Farm Millet Pancake","r":10,"q":null,"e":"2027-03-09"},{"n":"Nutty Gritties Mixed Berries","r":10,"q":null,"e":"2027-08-30"},{"n":"Good Day Biscuits","r":10,"q":null,"e":"2027-03-02"},{"n":"Knorr Hong Kong Manchow Noodles","r":10,"q":null,"e":"2026-12-17"},{"n":"Farmley Date Bites","r":11,"q":null,"e":"2027-01-14"},{"n":"Happy Lo Omani Dates","r":11,"q":null,"e":"2027-06-18"},{"n":"Slurrp Farm Nut Powder","r":11,"q":null,"e":"2027-06-24"},{"n":"Farmley Dark Choco Orange Date Bites","r":11,"q":null,"e":"2027-02-04"},{"n":"Groovy Butter Cookies","r":11,"q":null,"e":"2027-04-04"},{"n":"Organic Tattva Jaggery Powder","r":11,"q":null,"e":"2027-01-13"},{"n":"Farmley Date Powder","r":11,"q":null,"e":"2027-08-11"},{"n":"Tata Salt","r":11,"q":null,"e":"2027-12-31"},{"n":"Red Label Natural Care Tea","r":11,"q":null,"e":"2027-09-21"},{"n":"Orika Tangy Tamil Sambar Mix","r":12,"q":null,"e":"2027-07-19"},{"n":"Orika Udupi Tiffin Style Sambar Mix","r":12,"q":null,"e":"2027-07-20"},{"n":"Orika Kadhai Paneer Gravy Mix","r":12,"q":null,"e":"2027-09-02"},{"n":"The Baker's Dozen Handcrafted Cookies","r":12,"q":null,"e":"2027-05-31"},{"n":"Aamix Veg Soup","r":12,"q":null,"e":"2027-02-18"},{"n":"Knorr Italian Mushroom Soup","r":12,"q":null,"e":"2027-01-10"},{"n":"Daawat Basmati Rice","r":12,"q":null,"e":null},{"n":"Monaco Biscuits","r":12,"q":null,"e":"2027-05-15"},{"n":"Naturally Yours Quinoa Noodles","r":12,"q":null,"e":"2027-08-06"},{"n":"Slurrp Farm Classic Millet Pancake","r":12,"q":null,"e":"2027-04-29"},{"n":"Slurrp Farm Blueberry Millet Pancake","r":12,"q":null,"e":"2027-04-25"},{"n":"WickedGud Penne Pasta","r":12,"q":null,"e":"2027-12-14"},{"n":"Good Day Biscuits","r":12,"q":null,"e":"2027-03-02"},{"n":"Naturally Yours Soya Noodles","r":12,"q":null,"e":"2027-08-06"},{"n":"Knorr Sweet Corn Soup","r":12,"q":null,"e":"2026-12-09"},{"n":"Knorr Mexican Tomato Corn Soup","r":12,"q":null,"e":"2027-01-31"},{"n":"Knorr Sweet Corn Vegetable Soup","r":12,"q":null,"e":"2027-03-31"},{"n":"Knorr Thick Tomato Soup","r":12,"q":null,"e":"2027-02-17"},{"n":"Maggi Noodles","r":12,"q":null,"e":"2027-05-31"},{"n":"Conscious Food Jowar Millet Noodles","r":13,"q":"2 packs","e":"2027-08-21"},{"n":"Supreme Harvest Surti Kolam Rice","r":13,"q":"1 pack","e":"2027-09-18"},{"n":"Supreme Harvest Surti Kolam Rice","r":13,"q":"1 pack","e":"2027-10-26"},{"n":"Organic India Psyllium Husk","r":13,"q":null,"e":"2029-04-09"},{"n":"Daawat Brown Basmati Rice","r":13,"q":null,"e":"2026-09-16"}];
+
+/* ---- categories (first match wins; same rules validated across all 159 items) ---- */
+const CATS=[
+ ["🥣","Soups",/soup/i],
+ ["🍜","Noodles & Pasta",/noodle|pasta|penne|vermicelli|maggi/i],
+ ["🍪","Biscuits & Cookies",/biscuit|cookie|monaco|good day|waffy|choco roll/i],
+ ["🥐","Breakfast & Cereal",/muesli|oats|pancake|choco crunch|mug cake|cornflake|granola/i],
+ ["🍵","Tea & Beverages",/\btea\b|chamomile/i],
+ ["🫛","Dals & Protein",/\bdal\b|chana|rajma(?! masala)|moong|masoor|urad|kabuli|soya|nutrela|chunks/i],
+ ["🥜","Snacks & Nuts",/chips|peanut|makhana|murmura|churmure|sabudana|chia|date bites|date powder|\bdates\b|nut powder|mixed berries|nutty|choco crunch|date /i],
+ ["🌾","Flours",/maida|besan|flour|bhajani|\batta\b/i],
+ ["🍚","Rice & Grains",/\brice\b|basmati|kolam|suji|semolina|quinoa|\bpoha\b/i],
+ ["🌶️","Spices & Seeds",/turmeric|chilli powder|kashmiri|coriander|jeera|cumin|mustard|chironji|\bpepper|malabar|cardamom|chilli flakes|kasuri methi|basil|black salt|\bseeds\b|tamarind|dried red chilli|badgi|big cardamom/i],
+ ["🧂","Baking & Essentials",/\bsalt\b|cornstarch|corn starch|psyllium|husk|jaggery|fried onion|garlic bread/i],
+ ["🍛","Curry & Gravy Mixes",/gravy|rassa|sukha|\bsambar\b|pav bhaji|\banda\b|egg curry|chole|misal|dabeli|butter (chicken|paneer)|kadhai|biryani|hyderabadi|sauji|kala masala|kandha lasun|\bgoda\b|chicken masala|fish fry|rajma masala|dal tadka|rasam|kolhapuri|varadi/i],
+ ["🧉","Seasonings & Rubs",/masala|seasoning|gunpowder|chaat|\bmix\b|peri peri|tikka|tandoori|chutney|omelette|bhurji|spice|garlic|onion|cheese|korean|italian|mint|sprinkler|powder|granules|paneer/i],
+];
+function categorize(name){
+  for(const [ic,cat,rx] of CATS){ if(rx.test(name)) return {ic,cat}; }
+  return {ic:"📦",cat:"Pantry"};
+}
+
+const SEV={expired:{lbl:"Expired",c:"--sev-expired"},soon:{lbl:"≤ 30 days",c:"--sev-soon"},watch:{lbl:"≤ 90 days",c:"--sev-watch"},fresh:{lbl:"Fresh",c:"--sev-fresh"},none:{lbl:"No date",c:"--sev-none"}};
+const DAY=864e5;
+const today=new Date(); today.setHours(0,0,0,0);
+const fmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+DATA.forEach(it=>{
+  let days=null,sev='none';
+  if(it.e){const d=new Date(it.e+'T00:00:00');days=Math.round((d-today)/DAY);sev=days<0?'expired':days<=30?'soon':days<=90?'watch':'fresh';it._d=d;}
+  it._days=days; it._sev=sev;
+  const c=categorize(it.n); it._ic=c.ic; it._cat=c.cat;
+});
+
+function human(d){
+  if(d<31) return d+(d===1?' day':' days');
+  if(d<365){const m=Math.round(d/30.4);return m+(m===1?' month':' months');}
+  const y=d/365; return y<1.95?'1 year':Math.round(y)+' years';
+}
+function rel(it){
+  if(it._days===null) return 'No expiry';
+  const n=it._days;
+  if(n<0) return 'Expired '+human(-n)+' ago';
+  if(n===0) return 'Expires today';
+  return 'in '+human(n);
+}
+
+let state={f:'all',cat:'',rack:'',sort:'urg',view:'list',q:''};
+try{const s=JSON.parse(localStorage.getItem('pantry-radar-v2')||'{}');Object.assign(state,s);}catch(e){}
+function save(){try{localStorage.setItem('pantry-radar-v2',JSON.stringify(state));}catch(e){}}
+
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const counts={all:DATA.length,expired:0,soon:0,watch:0,fresh:0,none:0};
+DATA.forEach(it=>counts[it._sev]++);
+const racks=[...new Set(DATA.map(it=>it.r).filter(Boolean))].sort((a,b)=>a-b);
+const catOrder=CATS.map(c=>c[1]).filter(name=>DATA.some(it=>it._cat===name));
+const catIcon=Object.fromEntries(CATS.map(c=>[c[1],c[0]]));
+const catCount=name=>DATA.filter(it=>it._cat===name).length;
+
+$('#n-all').textContent=counts.all;
+$('#n-exp').textContent=counts.expired;
+$('#n-soon').textContent=counts.soon;
+$('#n-cat').textContent=catOrder.length;
+$('#sub').textContent=counts.expired? counts.expired+' expired · '+counts.soon+' expiring soon' : 'all fresh';
+$('#asof').textContent='As of '+fmt.format(today)+' · updates live';
+
+(function(){
+  const a=$('#alert');
+  if(counts.expired||counts.soon){
+    a.className='alert';
+    a.innerHTML='<span class="dot">⚠️</span><p><b>'+counts.expired+'</b> item'+(counts.expired!==1?'s':'')+' already expired'+(counts.soon?' and <b>'+counts.soon+'</b> expiring within 30 days':'')+'. Use or toss them first.</p><button class="go" id="goexp">Show expired</button>';
+    a.querySelector('#goexp').onclick=()=>{state.f='expired';state.cat='';state.rack='';sync();render();};
+  } else {
+    a.className='alert clear';
+    a.innerHTML='<span class="dot">✅</span><p>Nothing expired and nothing lapsing in the next 30 days. Your cupboard is in good shape.</p>';
+  }
+})();
+
+const chipDefs=[['all','All'],['expired','Expired'],['soon','≤ 30 days'],['watch','≤ 90 days'],['fresh','Fresh'],['none','No date']];
+$('#chips').innerHTML=chipDefs.map(([k,l])=>{
+  const sw=k==='all'?'':'<span class="sw" style="background:var('+SEV[k].c+')"></span>';
+  const c=k==='all'?counts.all:counts[k];
+  return '<button class="chip" data-f="'+k+'">'+sw+l+' <span class="c">'+c+'</span></button>';
+}).join('');
+
+$('#cats').innerHTML='<button class="chip" data-cat=""><span class="em">🗂️</span>All <span class="c">'+DATA.length+'</span></button>'+
+  catOrder.map(name=>'<button class="chip" data-cat="'+esc(name)+'"><span class="em">'+catIcon[name]+'</span>'+esc(name)+' <span class="c">'+catCount(name)+'</span></button>').join('');
+
+racks.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent='Rack '+r+'  ('+DATA.filter(it=>it.r===r).length+')';$('#rack').appendChild(o);});
+
+function sync(){
+  document.querySelectorAll('#chips .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===state.f));
+  document.querySelectorAll('#cats .chip').forEach(c=>c.classList.toggle('on',(c.dataset.cat||'')===state.cat));
+  document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('on',t.dataset.f===state.f));
+  $('#rack').value=state.rack; $('#sort').value=state.sort; $('#view').value=state.view; $('#q').value=state.q;
+  save();
+}
+
+function card(it){
+  const meta=['<span class="pill rack">Rack '+it.r+'</span>'];
+  if(it.q) meta.push('<span class="pill">'+esc(it.q)+'</span>');
+  return '<div class="card" style="--sv:var('+SEV[it._sev].c+');--sv-bg:var('+SEV[it._sev].c+'-bg)">'+
+    '<div class="avatar">'+it._ic+'</div>'+
+    '<div class="cbody">'+
+      '<h3>'+esc(it.n)+'</h3>'+
+      '<div class="cat">'+esc(it._cat)+'</div>'+
+      '<div class="meta">'+meta.join('')+'</div>'+
+      '<div class="exp"><span class="d">'+(it.e?fmt.format(it._d):'—')+'</span><span class="rel">'+rel(it)+'</span></div>'+
+    '</div>'+
+  '</div>';
+}
+
+function render(){
+  let rows=DATA.slice();
+  if(state.q){const q=state.q.toLowerCase();rows=rows.filter(it=>it.n.toLowerCase().includes(q)||it._cat.toLowerCase().includes(q));}
+  if(state.f!=='all') rows=rows.filter(it=>it._sev===state.f);
+  if(state.cat) rows=rows.filter(it=>it._cat===state.cat);
+  if(state.rack) rows=rows.filter(it=>it.r===+state.rack);
+
+  if(state.sort==='urg') rows.sort((a,b)=>(a._days===null)-(b._days===null)||(a._days??1e9)-(b._days??1e9)||a.n.localeCompare(b.n));
+  else if(state.sort==='name') rows.sort((a,b)=>a.n.localeCompare(b.n));
+  else rows.sort((a,b)=>a.r-b.r||(a._days??1e9)-(b._days??1e9));
+
+  $('#count').textContent=rows.length+' of '+DATA.length+' items'+(state.f!=='all'?' · '+SEV[state.f].lbl:'')+(state.cat?' · '+state.cat:'')+(state.rack?' · Rack '+state.rack:'');
+
+  const out=$('#out');
+  if(!rows.length){out.innerHTML='<div class="empty">No items match. Try clearing a filter or the search.</div>';return;}
+
+  if(state.view==='bycat'){
+    let html='';
+    catOrder.forEach(name=>{
+      const rr=rows.filter(it=>it._cat===name); if(!rr.length) return;
+      html+='<div class="grouphead"><span class="gem">'+catIcon[name]+'</span><h2>'+esc(name)+'</h2><span class="ln"></span><span class="cnt">'+rr.length+'</span></div>';
+      html+='<div class="grid">'+rr.map(card).join('')+'</div>';
+    });
+    out.innerHTML=html;
+  } else if(state.view==='byrack'){
+    let html='';
+    racks.forEach(r=>{
+      const rr=rows.filter(it=>it.r===r); if(!rr.length) return;
+      html+='<div class="grouphead"><span class="gem">🗄️</span><h2>Rack '+r+'</h2><span class="ln"></span><span class="cnt">'+rr.length+'</span></div>';
+      html+='<div class="grid">'+rr.map(card).join('')+'</div>';
+    });
+    out.innerHTML=html;
+  } else {
+    out.innerHTML='<div class="grid">'+rows.map(card).join('')+'</div>';
+  }
+}
+
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.f=b.dataset.f;sync();render();});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;state.cat=b.dataset.cat||'';sync();render();});
+document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const f=t.dataset.f;state.f=(f==='all2'?'all':f);state.cat='';state.rack='';if(f==='all2')state.view='bycat';sync();render();});
+$('#rack').onchange=e=>{state.rack=e.target.value;sync();render();};
+$('#sort').onchange=e=>{state.sort=e.target.value;sync();render();};
+$('#view').onchange=e=>{state.view=e.target.value;sync();render();};
+$('#q').addEventListener('input',e=>{state.q=e.target.value;save();render();});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}});
+
+// theme — default white; remember an explicit toggle
+const tb=$('#theme');
+try{const t=localStorage.getItem('pantry-radar-theme');document.documentElement.setAttribute('data-theme',t||'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}
+tb.onclick=()=>{const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',next);try{localStorage.setItem('pantry-radar-theme',next);}catch(e){}};
+
+sync();render();
+</script>
